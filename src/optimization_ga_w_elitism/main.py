@@ -5,7 +5,7 @@ import time
 
 # Import our modules
 from cnn_model import load_and_preprocess_data, evaluate_model, create_model
-import cnn_model  # Import module to access eval_count
+import cnn_model  # To access eval_count
 from genetic_algorithm import GeneticAlgorithm
 
 
@@ -15,21 +15,21 @@ def plot_optimization_history(ga_optimizer, save_path='optimization_history.png'
     
     plt.figure(figsize=(12, 6))
     
-    # Plot fitness over generations
+    # Plot fitness over generations (Higher is better - we're maximizing)
     plt.subplot(1, 2, 1)
     plt.plot(generations, history['best_fitness'], 'g-', linewidth=2, label='Best Fitness')
     plt.plot(generations, history['avg_fitness'], 'b--', linewidth=2, label='Average Fitness')
     plt.plot(generations, history['worst_fitness'], 'r:', linewidth=2, label='Worst Fitness')
     plt.xlabel('Generation', fontsize=12)
-    plt.ylabel('Fitness (1 - Accuracy)', fontsize=12)
-    plt.title('Fitness Evolution', fontsize=14, fontweight='bold')
+    plt.ylabel('Fitness (Validation Accuracy)', fontsize=12)
+    plt.title('Fitness Evolution (Maximization)', fontsize=14, fontweight='bold')
     plt.legend()
     plt.grid(True, alpha=0.3)
     
-    # Plot accuracy over generations
+    # Plot accuracy over generations (same as fitness, just scaled to percentage)
     plt.subplot(1, 2, 2)
-    best_acc = [(1 - f) * 100 for f in history['best_fitness']]
-    avg_acc = [(1 - f) * 100 for f in history['avg_fitness']]
+    best_acc = [f * 100 for f in history['best_fitness']]
+    avg_acc = [f * 100 for f in history['avg_fitness']]
     plt.plot(generations, best_acc, 'g-', linewidth=2, label='Best Accuracy')
     plt.plot(generations, avg_acc, 'b--', linewidth=2, label='Average Accuracy')
     plt.xlabel('Generation', fontsize=12)
@@ -46,7 +46,10 @@ def plot_optimization_history(ga_optimizer, save_path='optimization_history.png'
 
 def main():
     print("="*70)
-    print("CNN HYPERPARAMETER OPTIMIZATION USING GENETIC ALGORITHM WITH ELITISM")
+    print("CNN HYPERPARAMETER OPTIMIZATION USING ELITIST GENETIC ALGORITHM")
+    print("="*70)
+    print("Fitness Function: Fitness(θ) = max(Accuracy_validation)")
+    print("Optimization Goal: MAXIMIZE Validation Accuracy")
     print("="*70)
     
     # Load and preprocess data
@@ -126,16 +129,16 @@ def main():
     print(f"  Neurons in Dense Layer 1: {int(round(best_params[5]))}")
     print(f"  Neurons in Dense Layer 2: {int(round(best_params[6]))}")
     print(f"  Learning Rate: {10**best_params[7]:.6f}")
-    print(f"\nBest Validation Accuracy: {(1-best_fitness)*100:.2f}%")
-    print(f"Best Validation Loss: {best_fitness:.6f}")
+    print(f"\nBest Fitness (Validation Accuracy): {best_fitness*100:.2f}%")
+    print(f"Error Rate: {(1-best_fitness)*100:.2f}%")
     print("="*70)
     
     # Plot optimization history
     print("\n[5/4] Generating optimization plots...")
     plot_optimization_history(ga)
     
-    # Optional: Evaluate best model on test set
-    print("\n[BONUS] Evaluating best model on test set...")
+    #Evaluate best model on test set
+    print("\nEvaluating best model on test set...")
     from cnn_model import create_model
     best_model = create_model(best_params)
     best_model.fit(
@@ -152,8 +155,8 @@ def main():
     print(f"  Test Loss: {test_loss:.6f}")
     
     # Save the best model
-    best_model.save("best_model_ga_optimized.h5")
-    print("\nBest model saved to: best_model_ga_optimized.h5")
+    best_model.save('best_model_ga_optimized.keras') 
+    print('\nBest model saved to: best_model_ga_optimized.keras')
     
     print("\n" + "="*70)
     print("OPTIMIZATION COMPLETE!")

@@ -93,7 +93,7 @@ def create_model(params):
     return model
 
 
-def evaluate_model(params, X_train, y_train_cat, X_val, y_val_cat):
+def evaluate_model(params, X_train, y_train_cat, X_val, y_val_cat, epochs=5):
     global eval_count
     eval_count += 1
     
@@ -109,32 +109,38 @@ def evaluate_model(params, X_train, y_train_cat, X_val, y_val_cat):
         print(f"  Dense L2: {int(round(params[6]))} neurons", flush=True)
         print(f"  Learning Rate: {10**params[7]:.6f}", flush=True)
         
-        # Create model
+        # Step 1: Model Instantiation
+        # Dynamically construct CNN architecture based on hyperparameter vector 
         model = create_model(params)
         
-        # Train model
+        # Step 2: Compilation
+        # Model is compiled in create_model() with Adam optimizer
+        # using the specified learning rate from params[7]
+        
+        # Step 3: Training
+        # Train model on training set for fixed number of epochs
+        # Validation set is monitored during training
         history = model.fit(
             X_train, y_train_cat,
-            epochs=2,
+            epochs=epochs,
             batch_size=128,
             verbose=0,
             validation_data=(X_val, y_val_cat)
         )
         
-        # Get best validation accuracy
-        val_accuracy = max(history.history['val_accuracy'])
-        loss = 1 - val_accuracy
+        # Step 4: Evaluation and Fitness Retrieval
+        # This is our fitness: Fitness(θ) = max(Accuracy_validation)
+        fitness = max(history.history['val_accuracy'])
         
-        print(f"  Validation Accuracy: {val_accuracy:.4f}", flush=True)
-        print(f"  Loss (1 - accuracy): {loss:.4f}", flush=True)
+        print(f"  Fitness = max(Accuracy_val): {fitness:.4f} ({fitness*100:.2f}%)", flush=True)
         print(f"{'='*60}", flush=True)
         
-        # Clear memory
+        # Step 5: Resource Cleanup
         tf.keras.backend.clear_session()
         del model
         
-        return loss
+        return fitness
     
     except Exception as e:
         print(f"\nError during evaluation: {str(e)}", flush=True)
-        return 1.0  # Return worst possible loss on error
+        return 0.0  # Return worst possible fitness (0% accuracy) on error

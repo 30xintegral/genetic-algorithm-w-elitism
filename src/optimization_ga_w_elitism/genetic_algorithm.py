@@ -15,6 +15,7 @@ class GeneticAlgorithm:
         max_generations: int = 20,
         random_seed: int = None
     ):
+        
         self.bounds = np.array(bounds)
         self.dim = len(bounds)
         self.population_size = population_size
@@ -29,7 +30,7 @@ class GeneticAlgorithm:
         
         # Statistics tracking
         self.best_solution = None
-        self.best_fitness = float('inf')
+        self.best_fitness = float('-inf')  # Start with worst fitness (we're maximizing)
         self.history = {
             'best_fitness': [],
             'avg_fitness': [],
@@ -49,8 +50,8 @@ class GeneticAlgorithm:
         tournament_idx = np.random.choice(self.population_size, self.tournament_size, replace=False)
         tournament_fitness = fitness[tournament_idx]
         
-        # Return the best individual from tournament
-        winner_idx = tournament_idx[np.argmin(tournament_fitness)]
+        # Return the best individual from tournament (MAXIMUM fitness)
+        winner_idx = tournament_idx[np.argmax(tournament_fitness)]
         return population[winner_idx].copy()
     
     def blx_alpha_crossover(self, parent1: np.ndarray, parent2: np.ndarray, alpha: float = 0.5) -> Tuple[np.ndarray, np.ndarray]:
@@ -96,15 +97,17 @@ class GeneticAlgorithm:
         population = self.initialize_population()
         fitness = np.array([objective_function(ind) for ind in population])
         
-        # Track best solution
-        best_idx = np.argmin(fitness)
+        # Track best solution (MAXIMUM fitness)
+        best_idx = np.argmax(fitness)
         self.best_solution = population[best_idx].copy()
         self.best_fitness = fitness[best_idx]
         
         if verbose:
             print(f"\n{'='*70}")
-            print(f"Starting Genetic Algorithm Optimization")
+            print(f"Starting Elitist Genetic Algorithm (EGA) Optimization")
             print(f"{'='*70}")
+            print(f"Optimization Objective: MAXIMIZE Fitness")
+            print(f"Fitness Function: Fitness(θ) = max(Accuracy_validation)")
             print(f"Population Size: {self.population_size}")
             print(f"Elite Size: {self.elite_size}")
             print(f"Max Generations: {self.max_generations}")
@@ -112,15 +115,15 @@ class GeneticAlgorithm:
             print(f"Mutation Rate: {self.mutation_rate}")
             print(f"{'='*70}\n")
         
-        # Main GA loop
+        # Main EGA loop
         for generation in range(self.max_generations):
-            # Sort population by fitness (best to worst)
-            sorted_idx = np.argsort(fitness)
+            # Sort population by fitness (best to worst - DESCENDING for maximization)
+            sorted_idx = np.argsort(fitness)[::-1]  # Reverse for descending order
             population = population[sorted_idx]
             fitness = fitness[sorted_idx]
             
-            # Update best solution
-            if fitness[0] < self.best_fitness:
+            # Update best solution (check if current best is better)
+            if fitness[0] > self.best_fitness:
                 self.best_fitness = fitness[0]
                 self.best_solution = population[0].copy()
             
@@ -131,14 +134,14 @@ class GeneticAlgorithm:
             
             if verbose:
                 print(f"\nGeneration {generation + 1}/{self.max_generations}")
-                print(f"  Best Fitness: {fitness[0]:.6f} (Accuracy: {(1-fitness[0])*100:.2f}%)")
-                print(f"  Avg Fitness:  {np.mean(fitness):.6f}")
-                print(f"  Worst Fitness: {fitness[-1]:.6f}")
+                print(f"  Best Fitness: {fitness[0]:.6f} (Accuracy: {fitness[0]*100:.2f}%)")
+                print(f"  Avg Fitness:  {np.mean(fitness):.6f} (Accuracy: {np.mean(fitness)*100:.2f}%)")
+                print(f"  Worst Fitness: {fitness[-1]:.6f} (Accuracy: {fitness[-1]*100:.2f}%)")
             
             # Create new population
             new_population = []
             
-            # Elitism: Keep best individuals
+            # Elitism: Keep best individuals (no changes, no re-evaluation needed)
             for i in range(self.elite_size):
                 new_population.append(population[i].copy())
             
@@ -176,7 +179,7 @@ class GeneticAlgorithm:
             print(f"Optimization Complete!")
             print(f"{'='*70}")
             print(f"Best Fitness: {self.best_fitness:.6f}")
-            print(f"Best Accuracy: {(1-self.best_fitness)*100:.2f}%")
+            print(f"Best Accuracy: {self.best_fitness*100:.2f}%")
             print(f"\nBest Hyperparameters:")
             print(f"  Filters L1: {int(round(self.best_solution[0]))}")
             print(f"  Kernel L1: {int(round(self.best_solution[1]))}x{int(round(self.best_solution[1]))}")
