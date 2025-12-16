@@ -3,9 +3,8 @@ import matplotlib.pyplot as plt
 from functools import partial
 import time
 
-# Import our modules
 from cnn_model import load_and_preprocess_data, evaluate_model, create_model
-import cnn_model  # To access eval_count
+import cnn_model
 from genetic_algorithm import GeneticAlgorithm
 
 
